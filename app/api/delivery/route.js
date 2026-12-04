@@ -9,7 +9,7 @@ export async function GET() {
     
     return NextResponse.json(zones);
   } catch (e) {
-    console.error(e);
+    console.error("GET delivery zones error:", e);
     return NextResponse.json({ error: "Failed to fetch zones" }, { status: 500 });
   }
 }

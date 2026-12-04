@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/context/CartContext'
 import styles from './checkout.module.css'
@@ -119,8 +120,8 @@ export default function CheckoutPage() {
       <main className={styles.page}>
         <div className={styles.card} style={{ textAlign: 'center', padding: '3rem 2rem', margin: 'auto' }}>
           <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🛒</div>
-          <h2 style={{ color: '#f5d98a', marginBottom: '0.75rem' }}>Your Cart is Empty</h2>
-          <a href="/" className={styles.returnBtn}>← Back to Shop</a>
+          <h2 style={{ color: '#211D16', marginBottom: '0.75rem' }}>Your Cart is Empty</h2>
+          <Link href="/#products" className={styles.returnBtn}>← Back to Shop</Link>
         </div>
       </main>
     )

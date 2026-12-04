@@ -1,0 +1,8 @@
+# Netlify builds the site with its Next.js runtime (auto-detected).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Next.js 16 and the MongoDB 7 driver need Node 20.19 or newer
+  NODE_VERSION = "22"

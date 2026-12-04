@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import Link from 'next/link'
 import styles from './error-page.module.css'
 
 export default function ErrorPage({ error, reset }) {
@@ -20,7 +21,7 @@ export default function ErrorPage({ error, reset }) {
         </p>
         <div className={styles.actions}>
           <button onClick={() => reset()} className={styles.btn}>Try Again</button>
-          <a href="/" className={styles.btn}>Back to Shop →</a>
+          <Link href="/" className={styles.btn}>Back to Shop →</Link>
         </div>
       </div>
     </main>

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getProductById, getProductsSafe } from '@/lib/products'
 import { SITE, SITE_URL, absoluteUrl } from '@/lib/site'
 import JsonLd from '@/components/JsonLd'
+import SiteHeader from '@/components/SiteHeader'
 import ProductDetailActions from './ProductDetailActions'
 import styles from './product.module.css'
 
@@ -96,6 +97,8 @@ export default async function ProductPage({ params }) {
     .slice(0, 4)
 
   return (
+    <>
+    <SiteHeader alwaysVisible />
     <main className={styles.page}>
       <JsonLd data={productStructuredData(product)} />
 
@@ -104,7 +107,7 @@ export default async function ProductPage({ params }) {
         <span aria-hidden="true">/</span>
         <Link href="/#products">Candles</Link>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{product.name}</span>
+        <span aria-current="page" dir="auto">{product.name}</span>
       </nav>
 
       <div className={styles.wrapper}>
@@ -124,9 +127,9 @@ export default async function ProductPage({ params }) {
           <span className={styles.category}>
             {product.category === 'Packages' ? '🎁 Gift Set' : '🕯️ Single Candle'}
           </span>
-          <h1 className={styles.name}>{product.name}</h1>
+          <h1 className={styles.name} dir="auto">{product.name}</h1>
           <span className={styles.price}>{product.price.toFixed(3)} JOD</span>
-          {product.desc && <p className={styles.desc}>{product.desc}</p>}
+          {product.desc && <p className={styles.desc} dir="auto">{product.desc}</p>}
 
           <ProductDetailActions product={product} />
 
@@ -151,7 +154,7 @@ export default async function ProductPage({ params }) {
                 <div className={styles.relatedImg}>
                   <Image src={p.image || FALLBACK_IMAGE} alt={p.name} fill sizes="(max-width: 760px) 50vw, 220px" className={styles.img} />
                 </div>
-                <span className={styles.relatedName}>{p.name}</span>
+                <span className={styles.relatedName} dir="auto">{p.name}</span>
                 <span className={styles.relatedPrice}>{p.price.toFixed(3)} JOD</span>
               </Link>
             ))}
@@ -161,5 +164,6 @@ export default async function ProductPage({ params }) {
 
       <Link href="/#products" className={styles.back}>← Back to all candles</Link>
     </main>
+    </>
   )
 }

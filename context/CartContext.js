@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { computeTotals, DISCOUNT_THRESHOLD, DISCOUNT_RATE } from '@/lib/pricing'
 
 const CartContext = createContext(null)
@@ -11,12 +11,17 @@ const itemKey = (product) => `${product.id || product._id}__${product.selectedSc
 
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([])
+  const [isCartOpen, setCartOpen] = useState(false)
+  const openCart = useCallback(() => setCartOpen(true), [])
+  const closeCart = useCallback(() => setCartOpen(false), [])
   const [isCartLoaded, setIsCartLoaded] = useState(false)
 
   // تحميل السلة المحفوظة من المتصفح عند فتح الموقع (عشان ما تروح الكمية بالريفرش)
   useEffect(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY)
+      // Browser storage only exists after hydration, so loading it in an effect is intended
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setCart(JSON.parse(saved))
     } catch {
       // localStorage غير متاح أو البيانات تالفة - نتجاهل ونبدأ بسلة فارغة
@@ -88,6 +93,7 @@ export function CartProvider({ children }) {
   return (
     <CartContext.Provider value={{
       cart, addToCart, removeFromCart, updateQty, clearCart,
+      isCartOpen, openCart, closeCart,
       itemKey,
       totalItems, totalPrice,
       deliveryZones, // 👈 ضروري جداً نمررها هون عشان صفحة الـ Checkout تشوفها

@@ -11,6 +11,8 @@ export default function SuccessPage() {
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem('haya_last_order')
+      // sessionStorage only exists in the browser, so it is read after hydration
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setOrder(JSON.parse(saved))
     } catch {
       // No saved summary found

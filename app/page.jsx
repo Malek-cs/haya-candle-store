@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import ProductsGrid from '@/components/ProductsGrid';
-import IntroAnimation from '@/components/IntroAnimation';
+import SiteHeader from '@/components/SiteHeader';
 import JsonLd from '@/components/JsonLd';
 import { getProductsSafe } from '@/lib/products';
 import { SITE, SITE_URL, absoluteUrl } from '@/lib/site';
@@ -81,7 +81,7 @@ export default async function HomePage() {
   return (
     <main className={styles.page} style={{ direction: 'ltr', textAlign: 'left' }}>
       <JsonLd data={buildStructuredData(products)} />
-      <IntroAnimation />
+      <SiteHeader />
 
       {/* ── 1. Hero & Navbar ── */}
       <header className={`${styles.hero} ${styles.isolate}`} id="home">

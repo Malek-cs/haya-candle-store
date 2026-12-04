@@ -1,76 +1,73 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useCart } from '@/context/CartContext'
 import gridStyles from '@/components/ProductsGrid.module.css'
 import SparkBurst from '@/components/SparkBurst'
+import styles from './product.module.css'
 
 export default function ProductDetailActions({ product }) {
-  const { addToCart, totalItems } = useCart()
+  const { addToCart, totalItems, openCart } = useCart()
+  const scents = Array.isArray(product.scents) ? product.scents : []
   const isMulti = product.scentsCount > 1
-  const hasScents = product.scents?.length > 0
+  const onlyOne = scents.length === 1
 
-  const [selectedScents, setSelectedScents] = useState([])
-  const [singleScent, setSingleScent] = useState('')
+  const [selectedScents, setSelectedScents] = useState(onlyOne ? [scents[0]] : [])
+  const [singleScent, setSingleScent] = useState(onlyOne ? scents[0] : '')
   const [error, setError] = useState('')
   const [added, setAdded] = useState(false)
 
   const toggleScent = (scent) => {
     setError('')
-    if (isMulti) {
-      setSelectedScents((prev) =>
-        prev.includes(scent) ? prev.filter((s) => s !== scent) : [...prev, scent]
-      )
+    if (!isMulti) return setSingleScent(scent)
+    if (selectedScents.includes(scent)) {
+      setSelectedScents((prev) => prev.filter((s) => s !== scent))
+    } else if (selectedScents.length >= product.scentsCount) {
+      setError(`You can choose up to ${product.scentsCount} scents`)
     } else {
-      setSingleScent(scent)
+      setSelectedScents((prev) => [...prev, scent])
     }
   }
 
   const handleAdd = () => {
-    if (hasScents) {
-      if (isMulti) {
-        if (selectedScents.length === 0) {
-          setError('Please select at least one fragrance')
-          return
-        }
-        addToCart({ ...product, selectedScent: selectedScents.join(' / ') })
-      } else {
-        if (!singleScent) {
-          setError('Please choose a fragrance first')
-          return
-        }
-        addToCart({ ...product, selectedScent: singleScent })
-      }
-    } else {
+    if (scents.length === 0) {
       addToCart(product)
+    } else if (isMulti) {
+      if (selectedScents.length === 0) return setError('Please choose at least one scent')
+      addToCart({ ...product, selectedScent: selectedScents.join(' / ') })
+    } else {
+      if (!singleScent) return setError('Please choose a scent first')
+      addToCart({ ...product, selectedScent: singleScent })
     }
     setAdded(true)
     setTimeout(() => setAdded(false), 1400)
   }
 
   return (
-    <div>
-      {product.inStock && hasScents && (
+    <div className={styles.actions}>
+      {product.inStock && scents.length > 0 && (
         <div className={gridStyles.scentSection}>
-          <p className={`${gridStyles.scentLabel} ${error ? gridStyles.scentLabelError : ''}`}>
+          <p className={`${gridStyles.scentLabel} ${error ? gridStyles.scentLabelError : ''}`} role={error ? 'alert' : undefined}>
             {error
               ? `⚠️ ${error}`
+              : onlyOne
+              ? '🌸 Scent'
               : isMulti
-              ? `🌸 Choose Fragrances — ${selectedScents.length} selected`
-              : '🌸 Choose Fragrance'}
+              ? `🌸 Pick up to ${product.scentsCount} scents · ${selectedScents.length} chosen`
+              : '🌸 Choose a scent'}
           </p>
           <div className={gridStyles.scentGrid}>
-            {product.scents.map((s) => {
+            {scents.map((s) => {
               const active = isMulti ? selectedScents.includes(s) : singleScent === s
               return (
                 <button
                   key={s}
                   type="button"
-                  className={`${gridStyles.scentBtn} ${active ? gridStyles.scentActive : ''}`}
+                  aria-pressed={active}
+                  className={`${gridStyles.scentBtn} ${styles.scentBtnLarge} ${active ? gridStyles.scentActive : ''}`}
                   onClick={() => toggleScent(s)}
                 >
-                  {active && isMulti && '✓ '}{s}
+                  {s}
                 </button>
               )
             })}
@@ -78,25 +75,21 @@ export default function ProductDetailActions({ product }) {
         </div>
       )}
 
-      <div style={{ position: 'relative', display: 'inline-block' }}>
+      <div className={styles.addRow}>
         <button
-          className={`${gridStyles.addBtn} ${added ? gridStyles.addedFlash : ''}`}
+          className={`${gridStyles.addBtn} ${styles.addBtnLarge} ${added ? gridStyles.addedFlash : ''}`}
           onClick={handleAdd}
           disabled={!product.inStock}
-          style={{ fontSize: '1rem', padding: '12px 28px' }}
         >
-          {!product.inStock ? 'Out of Stock' : added ? '✓ Added to Cart!' : '+ Add to Cart'}
+          {!product.inStock ? 'Out of Stock' : added ? '✓ Added to Cart' : 'Add to Cart'}
         </button>
         <SparkBurst trigger={added} />
       </div>
 
       {totalItems > 0 && (
-        <Link
-          href="/checkout"
-          style={{ display: 'block', marginTop: '14px', color: '#8c6e34', fontWeight: 600, textDecoration: 'none' }}
-        >
-          🛒 {totalItems} {totalItems === 1 ? 'item' : 'items'} in cart · Checkout →
-        </Link>
+        <button type="button" className={styles.viewCart} onClick={openCart}>
+          🛒 View cart ({totalItems}) and checkout →
+        </button>
       )}
     </div>
   )

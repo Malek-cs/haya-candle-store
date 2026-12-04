@@ -6,3 +6,6 @@
 [build.environment]
   # Next.js 16 and the MongoDB 7 driver need Node 20.19 or newer
   NODE_VERSION = "22"
+  # The Cloudinary cloud name is public by design: it appears in every product
+  # image URL (res.cloudinary.com/<cloud-name>/...), so it is not a secret.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME"

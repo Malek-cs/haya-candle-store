@@ -2,35 +2,38 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/auth";
 
+const NEW_STATUSES = ["جديد", "New", "new"];
+const DELIVERED_STATUSES = ["تم التوصيل", "Delivered"];
+
 export async function GET(request) {
   if (!(await requireAdmin(request))) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   }
   try {
     const db = await getDb();
+    const orders = db.collection("orders");
 
-    // 1. حساب عدد المنتجات
-    const totalProducts = await db.collection("products").countDocuments();
-
-    // 2. جلب كل الطلبات لحساب الإحصائيات
-    const orders = await db.collection("orders").find({}).toArray();
-
-    const totalOrders = orders.length;
-    const newOrders = orders.filter(o => o.status === "جديد").length;
-    
-    // 3. حساب إجمالي المبيعات (فقط للطلبات التي تم توصيلها أو المدفوعة)
-    const totalSales = orders
-      .filter(o => o.status === "تم التوصيل")
-      .reduce((sum, order) => sum + parseFloat(order.totalPrice || 0), 0);
+    const [totalProducts, totalOrders, newOrders, salesAgg, recentOrders] = await Promise.all([
+      db.collection("products").countDocuments(),
+      orders.countDocuments(),
+      orders.countDocuments({ status: { $in: NEW_STATUSES } }),
+      // المبيعات: فقط الطلبات اللي تم توصيلها
+      orders.aggregate([
+        { $match: { status: { $in: DELIVERED_STATUSES } } },
+        { $group: { _id: null, total: { $sum: { $toDouble: { $ifNull: ["$totalPrice", 0] } } } } },
+      ]).toArray(),
+      orders.find({}).sort({ createdAt: -1 }).limit(5).toArray(),
+    ]);
 
     return NextResponse.json({
-      totalSales: totalSales.toFixed(3),
+      totalSales: (salesAgg[0]?.total || 0).toFixed(3),
       totalOrders,
       newOrders,
       totalProducts,
-      recentOrders: orders.slice(-5).reverse() // آخر 5 طلبات
+      recentOrders,
     });
   } catch (e) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    console.error("Stats error:", e);
+    return NextResponse.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
   }
 }

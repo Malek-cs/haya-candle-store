@@ -1,46 +1,75 @@
 import { CartProvider } from '@/context/CartContext'
 import EmberCursor from '@/components/EmberCursor'
+import { SITE, SITE_URL } from '@/lib/site'
 import './globals.css'
 
+const TITLE = 'Haya Candles | Handmade Scented Candles in Amman, Jordan | شموع هيا'
+const DESCRIPTION =
+  'Handmade soy scented candles and candle gift sets from Amman, Jordan. Fast delivery across Amman, cash on delivery. ' +
+  'شموع معطرة مصنوعة يدوياً وهدايا شموع في عمّان، الأردن، مع توصيل لجميع مناطق عمّان والدفع عند الاستلام.'
+
 export const metadata = {
-  title: 'Haya Store | Handcrafted Luxury Candles in Jordan 🕯️',
-  description: 'Discover the world of luxury handcrafted scented candles at Haya Store. Premium curated sets and natural candles with enchanting fragrances and fast delivery across Amman, Jordan.',
-  metadataBase: new URL('https://haya-one.vercel.app'),
-  keywords: ['Haya Store', 'Handcrafted Candles', 'Jordan Candles', 'Candle Gifts', 'Scented Candles Jordan'],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: TITLE,
+    template: '%s | Haya Candles Jordan',
+  },
+  description: DESCRIPTION,
+  applicationName: SITE.name,
+  keywords: [
+    'candles Jordan', 'candles Amman', 'scented candles Jordan', 'handmade candles Amman',
+    'soy candles Jordan', 'candle gifts Jordan', 'candle gift sets Amman', 'Haya candles',
+    'شموع', 'شموع معطرة', 'شموع عمان', 'شموع الأردن', 'شموع يدوية', 'هدايا شموع', 'شمع معطر', 'متجر شموع',
+  ],
+  alternates: { canonical: '/' },
   openGraph: {
-    title: 'Haya Store | Luxury Handcrafted Candles',
-    description: 'Exquisite handcrafted candles with unique designs and captivating scents.',
-    url: 'https://haya-one.vercel.app',
-    siteName: 'Haya Store',
-    locale: 'en_US',
+    title: TITLE,
+    description: DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE.name,
+    locale: 'en_JO',
+    alternateLocale: ['ar_JO'],
     type: 'website',
-    images: [
-      {
-        url: '/products/icon.png',
-        width: 1200,
-        height: 630,
-        alt: 'Haya Store - Luxury Handcrafted Candles',
-      },
-    ],
+    images: [{ url: SITE.ogImage, alt: 'Haya handmade scented candles, Amman Jordan' }],
   },
-  icons: {
-    icon: '/products/icon.png',
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [SITE.ogImage],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
+  verification: { google: 'rCCZ8ScKFmlVUEDKI6ZR77edjB6XQ-O3hppwTkANBaQ' },
+  icons: { icon: SITE.logo, apple: SITE.logo },
+  other: {
+    'geo.region': 'JO-AM',
+    'geo.placename': 'Amman',
+  },
+}
+
+export const viewport = {
+  themeColor: '#211D16',
+  width: 'device-width',
+  initialScale: 1,
 }
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" dir="ltr">
       <head>
-        <meta name="google-site-verification" content="rCCZ8ScKFmlVUEDKI6ZR77edjB6XQ-O3hppwTkANBaQ" />
-        {/* استيراد الخطوط مباشرة من Google Fonts لمنع أخطاء الـ Build في Turbopack */}
+        {/* Google Fonts via link (next/font breaks the Turbopack build here) */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
         <style dangerouslySetInnerHTML={{ __html: `
           :root {
             --font-sans: 'Plus Jakarta Sans', sans-serif;
             --font-serif: 'Playfair Display', serif;
+            --font-arabic: 'Amiri', serif;
           }
         `}} />
       </head>

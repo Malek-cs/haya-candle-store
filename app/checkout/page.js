@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/context/CartContext'
 import styles from './checkout.module.css'
+import { isValidJordanPhone, normalizeJordanPhone } from '@/lib/pricing'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus, faMinus, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 
@@ -17,7 +18,7 @@ export default function CheckoutPage() {
     grandTotal, clearCart, updateQty, removeFromCart, itemKey,
   } = useCart()
 
-  const [form, setForm] = useState({ name: '', street: '', phone: '' })
+  const [form, setForm] = useState({ name: '', street: '', phone: '', notes: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -26,7 +27,7 @@ export default function CheckoutPage() {
   const validateField = (name, value) => {
     if (name === 'name') return value.trim().length >= 2 ? '' : 'Name must be at least 2 characters'
     if (name === 'street') return value.trim().length >= 3 ? '' : 'Please enter a clear address'
-    if (name === 'phone') return /^07[789]\d{7}$/.test(value) ? '' : 'Valid Jordanian number required (e.g. 079xxxxxxx)'
+    if (name === 'phone') return isValidJordanPhone(normalizeJordanPhone(value)) ? '' : 'Valid Jordanian mobile number required (e.g. 079xxxxxxx)'
     return ''
   }
 
@@ -75,6 +76,7 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
+          phone: normalizeJordanPhone(phone),
           zone: selectedZone.name,
           cart,
           totalPrice,
@@ -82,17 +84,22 @@ export default function CheckoutPage() {
           grandTotal,
         }),
       })
-      if (!res.ok) throw new Error()
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error || 'An error occurred, please try again')
+        return
+      }
 
+      // نعرض بالفاتورة الأرقام اللي حسبها السيرفر (هي المعتمدة)
       try {
         sessionStorage.setItem('haya_last_order', JSON.stringify({
-          items: cart.map(({ product, qty }) => ({
-            name: product.name,
-            scent: product.selectedScent || '',
-            qty,
+          items: (data.cart || []).map((line) => ({
+            name: line.product?.name,
+            scent: line.selectedScent || '',
+            qty: line.qty,
           })),
-          grandTotal,
-          hasDiscount,
+          grandTotal: Number(data.grandTotal ?? grandTotal),
+          hasDiscount: Boolean(data.hasDiscount ?? hasDiscount),
         }))
       } catch {
         // Ignore session storage error
@@ -132,8 +139,8 @@ export default function CheckoutPage() {
 
           <form onSubmit={handleSubmit} className={styles.form} noValidate>
             <div className={styles.field}>
-              <label className={styles.label}>Delivery Zone</label>
-              <select className={styles.select} value={selectedZone?.name || ''} onChange={handleZoneChange} dir="ltr">
+              <label className={styles.label} htmlFor="zone">Delivery Zone</label>
+              <select id="zone" className={styles.select} value={selectedZone?.name || ''} onChange={handleZoneChange} dir="ltr">
                 <option value="">— Select your area in Amman —</option>
                 {deliveryZones?.map((zone) => (
                   <option key={zone._id} value={zone.name}>{zone.name} — {zone.fee} JOD</option>
@@ -142,8 +149,9 @@ export default function CheckoutPage() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label}>Full Name</label>
+              <label className={styles.label} htmlFor="name">Full Name</label>
               <input
+                id="name" autoComplete="name"
                 className={`${styles.input} ${touched.name && fieldErrors.name ? styles.inputError : ''}`}
                 type="text" name="name" value={form.name}
                 onChange={handleChange} onBlur={handleBlur}
@@ -153,8 +161,9 @@ export default function CheckoutPage() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label}>Detailed Address / Street</label>
+              <label className={styles.label} htmlFor="street">Detailed Address / Street</label>
               <input
+                id="street" autoComplete="street-address"
                 className={`${styles.input} ${touched.street && fieldErrors.street ? styles.inputError : ''}`}
                 type="text" name="street" value={form.street}
                 onChange={handleChange} onBlur={handleBlur}
@@ -164,14 +173,26 @@ export default function CheckoutPage() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label}>Phone Number</label>
+              <label className={styles.label} htmlFor="phone">Phone Number</label>
               <input
+                id="phone" autoComplete="tel" inputMode="tel"
                 className={`${styles.input} ${touched.phone && fieldErrors.phone ? styles.inputError : ''}`}
                 type="tel" name="phone" value={form.phone}
                 onChange={handleChange} onBlur={handleBlur}
                 placeholder="07xxxxxxxx"
               />
               {touched.phone && fieldErrors.phone && <p className={styles.fieldError}>{fieldErrors.phone}</p>}
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="notes">Notes (optional)</label>
+              <textarea
+                id="notes" name="notes" rows={3} maxLength={500}
+                className={styles.input}
+                value={form.notes} onChange={handleChange}
+                placeholder="Gift message, preferred delivery time, landmark..."
+                style={{ resize: 'vertical', fontFamily: 'inherit' }}
+              />
             </div>
 
             {error && <p className={styles.error}>{error}</p>}

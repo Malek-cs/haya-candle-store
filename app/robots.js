@@ -1,10 +1,14 @@
+import { SITE_URL } from '@/lib/site'
+
 export default function robots() {
   return {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: '/admin/', // ممنوع جوجل يدخل على لوحة تحكم الأدمن تبعتك
+      // لوحة التحكم والـ API وصفحات الدفع ما إلها قيمة بنتائج البحث
+      disallow: ['/admin', '/api/', '/checkout'],
     },
-    sitemap: 'https://haya-one.vercel.app/sitemap.xml',
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   }
 }

@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useCart } from '@/context/CartContext'
 import gridStyles from '@/components/ProductsGrid.module.css'
 import SparkBurst from '@/components/SparkBurst'
 
 export default function ProductDetailActions({ product }) {
-  const { addToCart } = useCart()
+  const { addToCart, totalItems } = useCart()
   const isMulti = product.scentsCount > 1
   const hasScents = product.scents?.length > 0
 
@@ -88,6 +89,15 @@ export default function ProductDetailActions({ product }) {
         </button>
         <SparkBurst trigger={added} />
       </div>
+
+      {totalItems > 0 && (
+        <Link
+          href="/checkout"
+          style={{ display: 'block', marginTop: '14px', color: '#8c6e34', fontWeight: 600, textDecoration: 'none' }}
+        >
+          🛒 {totalItems} {totalItems === 1 ? 'item' : 'items'} in cart · Checkout →
+        </Link>
+      )}
     </div>
   )
 }

@@ -3,6 +3,28 @@ import bcrypt from "bcryptjs";
 import { getDb } from "../../../../lib/mongodb";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "../../../../lib/auth";
 
+// حماية من تخمين كلمة السر: 5 محاولات فاشلة خلال 15 دقيقة لنفس الإيميل أو نفس الـ IP = قفل مؤقت
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_WINDOW_MS = 15 * 60 * 1000;
+let indexesReady = false;
+
+function clientIp(request) {
+  return (request.headers.get("x-forwarded-for") || "").split(",")[0].trim()
+    || request.headers.get("x-real-ip")
+    || "unknown";
+}
+
+async function attemptsCollection(db) {
+  const col = db.collection("loginAttempts");
+  if (!indexesReady) {
+    // السجلات بتنمسح لحالها بعد انتهاء المدة (TTL index)
+    await col.createIndex({ createdAt: 1 }, { expireAfterSeconds: LOCK_WINDOW_MS / 1000 });
+    await col.createIndex({ key: 1, createdAt: 1 });
+    indexesReady = true;
+  }
+  return col;
+}
+
 export async function POST(request) {
   try {
     const body = await request.json();
@@ -14,9 +36,25 @@ export async function POST(request) {
     }
 
     const db = await getDb();
+    const attempts = await attemptsCollection(db);
+    const keys = [`email:${email}`, `ip:${clientIp(request)}`];
+    const since = new Date(Date.now() - LOCK_WINDOW_MS);
+    const counts = await Promise.all(
+      keys.map((key) => attempts.countDocuments({ key, createdAt: { $gte: since } }))
+    );
+    if (counts.some((n) => n >= MAX_FAILED_ATTEMPTS)) {
+      return NextResponse.json(
+        { success: false, error: "محاولات كثيرة، جرّب بعد 15 دقيقة" },
+        { status: 429 }
+      );
+    }
+    const recordFailure = () =>
+      attempts.insertMany(keys.map((key) => ({ key, createdAt: new Date() })));
+
     const admin = await db.collection("admins").findOne({ email });
 
     if (!admin) {
+      await recordFailure();
       return NextResponse.json({ success: false }, { status: 401 });
     }
 
@@ -39,8 +77,11 @@ export async function POST(request) {
     }
 
     if (!passwordMatches) {
+      await recordFailure();
       return NextResponse.json({ success: false }, { status: 401 });
     }
+
+    await attempts.deleteMany({ key: { $in: keys } });
 
     const token = await createSessionToken(email);
     const response = NextResponse.json({ success: true });

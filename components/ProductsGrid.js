@@ -62,7 +62,10 @@ export default function ProductsGrid({ products }) {
   }
 
   const handleAdd = (product) => {
-    if (isMulti(product)) {
+    // منتج بدون روائح: ينضاف مباشرة بدون ما نطلب اختيار رائحة
+    if (!product.scents?.length) {
+      addToCart(product)
+    } else if (isMulti(product)) {
       const chosen = getScents(product.id)
       if (chosen.length === 0) {
         setErrors((prev) => ({ ...prev, [product.id]: 'Please select at least one fragrance' }))
@@ -169,12 +172,12 @@ export default function ProductsGrid({ products }) {
                 onMouseMove={handleTiltMove}
                 onMouseLeave={handleTiltLeave}
               >
-                <div className={styles.imgWrapper}>
+                <Link href={`/product/${product.id}`} className={styles.imgWrapper} aria-label={`View ${product.name}`}>
                   <Image
                     src={imgSrc}
                     alt={product.name || 'Candle Product'}
                     fill
-                    sizes="(max-width: 600px) 100vw, 300px"
+                    sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 340px"
                     className={styles.img}
                     style={{ objectFit: 'cover' }}
                     unoptimized={imgSrc.startsWith('data:')}
@@ -185,11 +188,11 @@ export default function ProductsGrid({ products }) {
                     }}
                   />
                   {!product.available && <div className={styles.soldOut}>Out of Stock</div>}
-                </div>
+                </Link>
 
                 <div className={styles.info}>
                   <Link href={`/product/${product.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-                    <h2 className={styles.name}>{product.name}</h2>
+                    <h3 className={styles.name}>{product.name}</h3>
                   </Link>
                   <p className={styles.desc}>{product.desc}</p>
 

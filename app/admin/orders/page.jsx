@@ -116,7 +116,23 @@ export default function AdminOrders() {
                       }}
                     >
                       📍 {order.zone || "Unspecified Area"}
+                      {order.street ? ` — ${order.street}` : ""}
                     </small>
+                    {order.notes && (
+                      <small style={{ color: "#c8b88a", display: "block", marginTop: "6px", whiteSpace: "pre-wrap" }}>
+                        📝 {order.notes}
+                      </small>
+                    )}
+                    {/^07\d{8}$/.test(order.phone || "") && (
+                      <a
+                        href={`https://wa.me/962${order.phone.slice(1)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#25D366", textDecoration: "none", fontSize: "0.85rem", display: "inline-block", marginTop: "6px" }}
+                      >
+                        💬 WhatsApp
+                      </a>
+                    )}
                   </td>
 
                   {/* Cart Details */}

@@ -27,6 +27,8 @@ export default function LoginPage() {
       if (data.success) {
         // Session is handled via httpOnly cookie from the server
         router.push("/admin/dashboard");
+      } else if (res.status === 429) {
+        setError("Too many failed attempts. Please wait 15 minutes and try again.");
       } else {
         setError("Invalid email or password!");
       }
